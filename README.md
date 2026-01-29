@@ -2,7 +2,7 @@
 
 Simple web app to scrape Instagram data using Apify. Built with FastAPI + SQLite.
 
-**What it does:** Scrapes posts, profiles, hashtags, and comments. Has a simple web UI and exports to JSON/CSV.
+**What it does:** Scrapes posts, profiles, hashtags, and comments. Has a simple web UI and exports to JSON.
 
 ## Quick Start
 
@@ -24,6 +24,24 @@ python -m uvicorn app.main:app --reload
 
 Open http://localhost:8000 for the web UI, or http://localhost:8000/docs for API docs.
 
+## Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `APIFY_API_KEY` | (required) | Your Apify API key |
+| `APIFY_ACTOR_ID` | `apify/instagram-scraper` | Apify actor to use |
+| `DATABASE_URL` | `sqlite:///./jobs.db` | Database connection string |
+| `HOST` | `0.0.0.0` | Server host |
+| `PORT` | `8000` | Server port |
+| `DEBUG` | `false` | Enable debug mode |
+
+## Scrape Types
+
+- **post** - Scrape a single Instagram post
+- **profile** - Scrape posts from a user profile  
+- **hashtag** - Scrape posts from a hashtag page
+- **comments** - Scrape comments from a post
+
 ## API Usage
 
 **Start a scrape job:**
@@ -33,13 +51,19 @@ curl -X POST http://localhost:8000/api/scrape \
   -d '{"type": "post", "url": "https://www.instagram.com/p/ABC123/", "results_limit": 100}'
 ```
 
-**Check job status:** `GET /api/jobs/{job_id}`
+| Field | Type | Description |
+|-------|------|-------------|
+| `type` | string | One of: `post`, `profile`, `hashtag`, `comments` |
+| `url` | string | Instagram URL to scrape |
+| `keyword` | string | (optional) Filter results by keyword |
+| `results_limit` | int | Max results (1-100, default: 100) |
 
-**Download results:** `GET /api/jobs/{job_id}/download?format=json` (or `csv`)
-
-**List all jobs:** `GET /api/jobs`
-
-**Delete a job:** `DELETE /api/jobs/{job_id}`
+**Other endpoints:**
+- `GET /api/jobs/{job_id}` - Check job status
+- `GET /api/jobs/{job_id}/download` - Download results as JSON
+- `GET /api/jobs` - List all jobs
+- `DELETE /api/jobs/{job_id}` - Delete a job
+- `GET /health` - Health check
 
 ## Common Issues
 
