@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Detail</title>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .heading { color: white; margin-bottom: 20px; }
+        .heading h1 { font-size: 2rem; }
+        .subtle { color: #f0f0f0; margin-top: 6px; opacity: 0.9; }
+        
+        .label { font-weight: 600; color: #555; margin-right: 6px; }
+        
+        .pill {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        .pill.running { background: #cfe2ff; color: #084298; }
+        .pill.completed { background: #d1e7dd; color: #0f5132; }
+        .pill.failed { background: #f8d7da; color: #842029; }
+        .pill.pending { background: #fef3cd; color: #856404; }
+        
+        .row { margin-bottom: 10px; display: flex; align-items: baseline; }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-right: 8px;
+            transition: opacity 0.2s;
+        }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .link { color: #667eea; font-weight: 600; text-decoration: none; word-break: break-all; }
+        
+        pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 16px;
+            border-radius: 10px;
+            overflow-x: auto;
+            max-height: 600px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 0.9rem;
+        }
+        
+        .alert { padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+        .alert-error { background: #f8d7da; color: #842029; border: 1px solid #f5c6cb; }
+        .alert-info { background: #e2e3ff; color: #383d7c; border: 1px solid #c8cbff; }
+        
+        .preview-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 24px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .view-tabs {
+            display: flex;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 99px;
+        }
+        .view-tab {
+            padding: 8px 16px;
+            border-radius: 99px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #64748b;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+        .view-tab.active {
+            background: white;
+            color: #4f46e5;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .copy-btn {
+            background: white;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .copy-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .result-item-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .result-item-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+        }
+        
+        .card-img {
+            width: 100%;
+            height: 280px;
+            object-fit: cover;
+            background: #f1f5f9;
+        }
+        .card-img-placeholder {
+            width: 100%;
+            height: 160px;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 2rem;
+        }
+        
+        .card-body { padding: 16px; }
+        .card-meta { display: flex; align-items: center; margin-bottom: 10px; }
+        .card-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            margin-right: 8px;
+            object-fit: cover;
+        }
+        .card-username { font-weight: 600; color: #1e293b; font-size: 0.9rem; }
+        .card-text {
+            font-size: 0.9rem;
+            color: #475569;
+            margin-bottom: 12px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.5;
+        }
+        .card-stats {
+            display: flex;
+            gap: 12px;
+            color: #64748b;
+            font-size: 0.85rem;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 12px;
+        }
+        .card-stat { display: flex; align-items: center; gap: 4px; }
+        
+        .table-responsive {
+            overflow-x: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+        }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .data-table th {
+            background: #f8fafc;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #475569;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .data-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+            vertical-align: top;
+        }
+        .data-table tr:hover td { background: #f8fafc; }
+        .thumb-cell img { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; }
+        
+        .empty-state { text-align: center; padding: 40px; color: #64748b; }
+
+        .comment-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            height: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .comment-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+        }
+        .comment-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 10px;
+        }
+        .comment-avatar-placeholder {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #cbd5e1 0%, #94a3b8 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+        .comment-user { font-weight: 600; color: #334155; }
+        .comment-body { color: #475569; font-size: 0.95rem; line-height: 1.6; }
+
+        .json-key { color: #7dd3fc; }
+        .json-string { color: #cbd5f5; }
+        .json-number { color: #f8c77e; }
+        .json-boolean { color: #f5a97f; }
+        .json-null { color: #94a3b8; font-style: italic; }
+    </style>
+</head>
+<body x-data="jobPage()" x-init="init()">
+    <div class="container">
+        <div class="heading">
+            <h1>Job Detail</h1>
+            <p class="subtle">Inspect a specific scrape and download its results.</p>
+        </div>
+
+        <div class="card" x-show="error">
+            <div class="alert alert-error" x-text="error"></div>
+            <a href="/" class="link">Back to all jobs</a>
+        </div>
+
+        <div class="card" x-show="!error">
+            <div class="row"><span class="label">Job ID:</span><code x-text="job.id"></code></div>
+            <div class="row"><span class="label">Type:</span><span x-text="job.job_type"></span></div>
+            <div class="row"><span class="label">URL:</span><a :href="job.input_url" class="link" target="_blank" x-text="job.input_url"></a></div>
+            <div class="row"><span class="label">Status:</span><span class="pill" :class="job.status" x-text="job.status"></span></div>
+            <div class="row"><span class="label">Created:</span><span x-text="formatDate(job.created_at)"></span></div>
+            <div class="row"><span class="label">Completed:</span><span x-text="job.completed_at ? formatDate(job.completed_at) : '-'"></span></div>
+            <div class="row" x-show="job.error_message"><span class="label">Error:</span><span x-text="job.error_message"></span></div>
+
+            <div class="row" style="margin-top: 14px;">
+                <button class="btn" @click="refresh()" :disabled="refreshing">Refresh</button>
+                <button class="btn" @click="download('json')" :disabled="job.status !== 'completed'">Download JSON</button>
+                <a href="/" class="link">Back to all jobs</a>
+            </div>
+
+            <div class="alert alert-info" x-show="job.status !== 'completed'">
+                Downloads available when job is completed.
+            </div>
+
+            <div class="preview-header">
+                <h3>Result Preview</h3>
+                <div style="flex: 1"></div>
+                
+                <div class="view-tabs" x-show="isArrayResults">
+                    <div class="view-tab" :class="{ 'active': viewMode === 'cards' }" @click="viewMode = 'cards'">Cards</div>
+                    <div class="view-tab" :class="{ 'active': viewMode === 'table' }" @click="viewMode = 'table'">Table</div>
+                    <div class="view-tab" :class="{ 'active': viewMode === 'json' }" @click="viewMode = 'json'">JSON</div>
+                </div>
+
+                <div class="view-tabs" x-show="!isArrayResults">
+                    <span class="view-tab active">JSON</span>
+                </div>
+
+                <button class="copy-btn" @click="copyResult()" style="margin-left: 10px;">
+                    <span x-text="copied ? 'Copied!' : 'Copy JSON'"></span>
+                </button>
+            </div>
+
+            <!-- Cards View -->
+            <div x-show="viewMode === 'cards' && isArrayResults">
+                <div class="cards-grid">
+                    <template x-for="(item, idx) in normalizedItems" :key="idx">
+                        <!-- Post/Profile Card -->
+                        <div class="result-item-card" x-show="job.job_type !== 'comments'">
+                            <template x-if="item.image">
+                                <a :href="item.link || '#'" target="_blank">
+                                    <img :src="item.image" class="card-img" loading="lazy">
+                                </a>
+                            </template>
+                            <template x-if="!item.image">
+                                <div class="card-img-placeholder">
+                                    <span>No Image</span>
+                                </div>
+                            </template>
+                            
+                            <div class="card-body">
+                                <div class="card-meta" x-show="item.username">
+                                    <template x-if="item.profilePic">
+                                        <img :src="item.profilePic" class="card-avatar">
+                                    </template>
+                                    <span class="card-username" x-text="item.username"></span>
+                                </div>
+                                <div class="card-text" x-text="item.caption || 'No caption'"></div>
+                                <div class="card-stats">
+                                    <span class="card-stat" title="Likes">Likes: <span x-text="item.likes"></span></span>
+                                    <span class="card-stat" title="Comments">Comments: <span x-text="item.comments"></span></span>
+                                    <span style="flex:1"></span>
+                                    <span x-text="item.date"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    
+                    <!-- Comments Card -->
+                    <template x-for="(item, idx) in normalizedItems" :key="'c-'+idx">
+                        <div class="comment-card" x-show="job.job_type === 'comments'">
+                            <div class="comment-header">
+                                <div class="comment-avatar-placeholder" x-text="(item.username || '?').charAt(0).toUpperCase()"></div>
+                                <div class="comment-user" x-text="item.username || 'Anonymous'"></div>
+                            </div>
+                            <div class="comment-body" x-text="item.caption"></div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Table View -->
+            <div x-show="viewMode === 'table' && isArrayResults">
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th x-show="job.job_type !== 'comments'">Image</th>
+                                <th>User</th>
+                                <th x-show="job.job_type === 'comments'">Comment</th>
+                                <th x-show="job.job_type !== 'comments'">Caption</th>
+                                <th x-show="job.job_type !== 'comments'">Likes</th>
+                                <th x-show="job.job_type !== 'comments'">Comments</th>
+                                <th x-show="job.job_type !== 'comments'">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="(item, idx) in normalizedItems" :key="idx">
+                                <tr>
+                                    <td x-text="idx + 1"></td>
+                                    <td class="thumb-cell" x-show="job.job_type !== 'comments'">
+                                        <template x-if="item.image">
+                                            <a :href="item.link || '#'" target="_blank">
+                                                <img :src="item.image" loading="lazy">
+                                            </a>
+                                        </template>
+                                        <template x-if="!item.image">-</template>
+                                    </td>
+                                    <td><div style="font-weight: 600;" x-text="item.username || '-'"></div></td>
+                                    <td x-show="job.job_type === 'comments'"><div style="white-space: pre-wrap;" x-text="item.caption || '-'"></div></td>
+                                    <td x-show="job.job_type !== 'comments'"><div style="max-width: 300px; max-height: 80px; overflow: hidden; text-overflow: ellipsis;" x-text="item.caption || '-'"></div></td>
+                                    <td x-show="job.job_type !== 'comments'" x-text="item.likes"></td>
+                                    <td x-show="job.job_type !== 'comments'" x-text="item.comments"></td>
+                                    <td x-show="job.job_type !== 'comments'" style="white-space: nowrap;" x-text="item.date"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- JSON View -->
+            <div x-show="viewMode === 'json' || !isArrayResults">
+                <pre x-html="displayResult()"></pre>
+            </div>
+            
+            <div x-show="isArrayResults && normalizedItems.length === 0 && viewMode !== 'json'" class="empty-state">
+                No items to display.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function jobPage() {
+            return {
+                jobId: null,
+                job: {},
+                error: '',
+                refreshing: false,
+                viewMode: 'cards',
+                copied: false,
+                
+                get isArrayResults() {
+                    return Array.isArray(this.job.result_data);
+                },
+
+                get normalizedItems() {
+                    if (!this.isArrayResults) return [];
+                    
+                    const isCommentsJob = this.job.job_type === 'comments';
+
+                    return this.job.result_data.map(item => {
+                        if (isCommentsJob) {
+                            return {
+                                username: item.username || 'Anonymous',
+                                caption: item.comment || item.text || '',
+                                raw: item
+                            };
+                        }
+
+                        // Post/Profile data normalization
+                        let image = item.displayUrl || item.display_url || item.imageUrl || item.thumbnailSrc;
+                        if (!image && Array.isArray(item.images) && item.images.length > 0) image = item.images[0];
+                        if (!image && Array.isArray(item.childPosts) && item.childPosts.length > 0) {
+                            image = item.childPosts[0].displayUrl || item.childPosts[0].imageUrl;
+                        }
+
+                        return {
+                            image: image || null,
+                            profilePic: item.ownerProfilePicUrl || item.profilePicUrl || (item.owner ? item.owner.profile_pic_url : null) || null,
+                            username: item.ownerUsername || item.username || (item.owner ? item.owner.username : null),
+                            caption: item.caption || item.text || item.description || '',
+                            likes: this.formatNumber(item.likesCount || item.likeCount || (item.likes ? item.likes.count : 0) || 0),
+                            comments: this.formatNumber(item.commentsCount || item.commentCount || (item.comments ? item.comments.count : 0) || 0),
+                            date: this.formatItemDate(item.timestamp || item.takenAt || item.date),
+                            link: item.url || item.postUrl || item.permalink || item.inputUrl || null,
+                            raw: item
+                        };
+                    });
+                },
+
+                formatNumber(num) {
+                    if (!num) return '0';
+                    return new Intl.NumberFormat('en-US', { notation: "compact", compactDisplay: "short" }).format(num);
+                },
+
+                formatItemDate(val) {
+                    if (!val) return '-';
+                    try {
+                        return new Date(val).toLocaleDateString();
+                    } catch (e) { return val; }
+                },
+
+                init() {
+                    const params = new URLSearchParams(window.location.search);
+                    this.jobId = params.get('jobId');
+                    if (!this.jobId) {
+                        this.error = 'No jobId provided.';
+                        return;
+                    }
+                    this.refresh();
+                },
+
+                async refresh() {
+                    this.refreshing = true;
+                    this.error = '';
+                    try {
+                        const res = await fetch(`/api/jobs/${this.jobId}`);
+                        if (!res.ok) {
+                            const data = await res.json();
+                            this.error = data.detail || 'Failed to load job.';
+                            return;
+                        }
+                        this.job = await res.json();
+                        
+                        if (Array.isArray(this.job.result_data) && this.job.result_data.length > 0) {
+                            this.viewMode = 'cards';
+                        } else {
+                            this.viewMode = 'json';
+                        }
+                    } catch (err) {
+                        this.error = err.message || 'Failed to load job.';
+                    } finally {
+                        this.refreshing = false;
+                    }
+                },
+
+                async download(format) {
+                    try {
+                        const res = await fetch(`/api/jobs/${this.jobId}/download?format=${format}`);
+                        if (!res.ok) {
+                            const data = await res.json();
+                            alert(data.detail || 'Download failed');
+                            return;
+                        }
+                        const blob = await res.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `job_${this.jobId}.${format}`;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                    } catch (err) {
+                        alert(err.message || 'Download failed');
+                    }
+                },
+
+                formatDate(value) {
+                    if (!value) return '-';
+                    return new Date(value).toLocaleString();
+                },
+
+                displayResult() {
+                    if (!this.job || !this.job.result_data) return 'No result yet.';
+                    try {
+                        const json = JSON.stringify(this.job.result_data, null, 2);
+                        return this.highlightJson(json);
+                    } catch (e) {
+                        return 'Unable to display result.';
+                    }
+                },
+
+                copyResult() {
+                    if (!this.job || !this.job.result_data) return;
+                    const json = JSON.stringify(this.job.result_data, null, 2);
+                    navigator.clipboard.writeText(json).then(() => {
+                        this.copied = true;
+                        setTimeout(() => this.copied = false, 2000);
+                    }).catch(() => {});
+                },
+
+                escapeHtml(str) {
+                    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                },
+
+                highlightJson(json) {
+                    const escaped = this.escapeHtml(json);
+                    return escaped.replace(
+                        /("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"\s*:)|("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*")|(\b(true|false|null)\b)|(-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+                        (match, key, _k2, str, _s2, bool, _b2, num) => {
+                            if (key) return `<span class="json-key">${key}</span>`;
+                            if (str) return `<span class="json-string">${str}</span>`;
+                            if (bool) return `<span class="json-boolean">${bool}</span>`;
+                            if (num) return `<span class="json-number">${num}</span>`;
+                            return match;
+                        }
+                    );
+                }
+            }
+        }
+    </script>
+</body>
+</html>
